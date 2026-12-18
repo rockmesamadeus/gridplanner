@@ -4,11 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>GridPlanner</title>
-<meta name="description" content="Plan your photo grid: add photos, drag to reorder, draft captions.">
-<meta name="theme-color" content="#0f3b3a">
+<meta name="description" content="Plan your photo grid: add photos and carousels, drag to reorder, draft captions.">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1113" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="GridPlanner">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-180.png">
@@ -19,7 +20,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0e1113);--ink:light-dark(#15161a,#eef0f2);--mute:light-dark(#646a73,#9aa1aa);--line:light-dark(#e6e8eb,#262a2f);--band:light-dark(#0f3b3a,#0b2928);--acc:#ff4d2e;--card:light-dark(#f4f5f6,#181b1e);--ok:light-dark(#0f7a5a,#5fd3a6)}
 @supports not (color:light-dark(#000,#fff)){:root{--bg:#fff;--ink:#15161a;--mute:#646a73;--line:#e6e8eb;--band:#0f3b3a;--card:#f4f5f6;--ok:#0f7a5a}@media(prefers-color-scheme:dark){:root{--bg:#0e1113;--ink:#eef0f2;--mute:#9aa1aa;--line:#262a2f;--band:#0b2928;--card:#181b1e;--ok:#5fd3a6}}}
 *{box-sizing:border-box;min-width:0}
-html{background:var(--band)}
+html{background:var(--bg)}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,-apple-system,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;min-height:100vh}
 body.dragging{-webkit-user-select:none;user-select:none;overscroll-behavior:none}
 button,input,textarea{font:inherit;color:inherit}
@@ -32,18 +33,16 @@ button{cursor:pointer}
 <body>
 
 <style>
-header{background:var(--band);color:#fff;padding-top:env(safe-area-inset-top)}
-header .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:64px}
-.logo{font-weight:800;font-size:22px;letter-spacing:-.01em;display:flex;align-items:center;gap:8px}
-.logo i{display:grid;grid-template-columns:repeat(3,6px);gap:2px}
-.logo i b{width:6px;height:6px;background:#fff;border-radius:1px}
-.logo i b:nth-child(5){background:var(--acc)}
-.add{background:var(--acc);color:#fff;border:0;border-radius:999px;padding:0 18px;min-height:44px;font-weight:700;display:inline-flex;align-items:center;gap:6px;cursor:pointer}
-#file,#avfile,#restoreFile{display:none}
+header{background:var(--bg);padding-top:env(safe-area-inset-top);border-bottom:1px solid var(--line)}
+header .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px}
+#handle{font-weight:800;font-size:21px;border:0;background:none;padding:4px 0;flex:1;min-width:0;border-radius:6px}
+#handle:focus{outline:none;box-shadow:inset 0 -2px 0 var(--acc)}
+.add{background:var(--acc);color:#fff;border:0;border-radius:999px;padding:0 16px;min-height:40px;font-weight:700;display:inline-flex;align-items:center;gap:6px;cursor:pointer;flex:none}
+#file,#avfile,#restoreFile,#hlFile{display:none}
 </style>
 <header><div class="wrap">
-  <div class="logo"><i><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b></i>GridPlanner</div>
-  <label class="add" for="file" role="button" tabindex="0" id="addBtn">+ Add photos</label>
+  <input id="handle" aria-label="Handle" value="yourhandle" autocapitalize="none" autocorrect="off" spellcheck="false">
+  <label class="add" for="file" role="button" tabindex="0" id="addBtn">+ Add post</label>
   <input type="file" id="file" accept="image/*" multiple>
 </div></header>
 
@@ -56,51 +55,29 @@ header .wrap{display:flex;align-items:center;justify-content:space-between;gap:1
 <div class="install" id="install"><div class="wrap"><span>To use GridPlanner like an app, tap Share, then <b>Add to Home Screen</b>.</span><button id="instX" aria-label="Dismiss">Got it</button></div></div>
 
 <style>
-.prof{padding-top:18px;display:grid;grid-template-columns:88px 1fr;gap:16px;align-items:center}
-.av{width:88px;height:88px;border-radius:50%;border:3px solid var(--acc);padding:3px;background:var(--bg)}
-.av button{width:100%;height:100%;border-radius:50%;border:0;padding:0;background:var(--card) center/cover;color:var(--mute);font-size:12px}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);text-align:center}
-.stats b{display:block;font-size:19px;font-weight:800;line-height:1.2}
-.stats input{width:100%;border:0;background:none;text-align:center;font-weight:800;font-size:19px;padding:0;line-height:1.2}
-.stats span{font-size:13px;color:var(--mute)}
-.bio{padding-top:12px;display:grid;gap:2px}
-.bio input,.bio textarea{border:1px solid transparent;background:none;border-radius:8px;padding:4px 6px;margin-left:-6px;font-size:16px;resize:none;width:calc(100% + 6px)}
-.bio input:hover,.bio textarea:hover,.bio input:focus,.bio textarea:focus{border-color:var(--line);outline:none}
-#handle{font-weight:800;font-size:18px}
-#name{font-weight:600}
-</style>
-<section class="wrap">
-  <div class="prof">
-    <div class="av"><button id="avBtn" aria-label="Change profile photo">Add photo</button></div>
-    <input type="file" id="avfile" accept="image/*">
-    <div class="stats">
-      <div><b id="nPosts">0</b><span>posts</span></div>
-      <div><input id="fol" aria-label="Followers" value="1,204"><span>followers</span></div>
-      <div><input id="fing" aria-label="Following" value="318"><span>following</span></div>
-    </div>
-  </div>
-  <div class="bio">
-    <input id="handle" aria-label="Handle" value="yourhandle">
-    <input id="name" aria-label="Display name" value="Your Name">
-    <textarea id="bioTxt" rows="2" aria-label="Bio">Tap any text to edit · plan before you post</textarea>
-  </div>
-</section>
-
-<style>
-.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding-block:14px;border-bottom:1px solid var(--line)}
-.seg{display:inline-flex;background:var(--card);border-radius:999px;padding:3px}
-.seg button{border:0;background:none;border-radius:999px;min-height:38px;padding:0 14px;font-weight:600;color:var(--mute)}
+.plan{background:var(--card);border-bottom:1px solid var(--line)}
+.plan .wrap{padding-block:10px;display:grid;gap:8px}
+.planTop{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.logo{font-weight:800;font-size:15px;display:flex;align-items:center;gap:7px;color:var(--band)}
+@media(prefers-color-scheme:dark){.logo{color:#7fc8a9}}
+.logo i{display:grid;grid-template-columns:repeat(3,4px);gap:1.5px}
+.logo i b{width:4px;height:4px;background:currentColor;border-radius:1px}
+.logo i b:nth-child(5){background:var(--acc)}
+.seg{display:inline-flex;background:var(--bg);border-radius:999px;padding:3px}
+.seg button{border:0;background:none;border-radius:999px;min-height:36px;padding:0 12px;font-weight:600;color:var(--mute)}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .tools{display:flex;gap:6px}
-.ghost{border:1px solid var(--line);background:none;border-radius:999px;min-height:44px;padding:0 16px;font-weight:600}
+.ghost{border:1px solid var(--line);background:var(--bg);border-radius:999px;min-height:44px;padding:0 16px;font-weight:600}
+.tools .ghost{min-height:40px;padding:0 13px}
 .ghost:disabled{opacity:.4;cursor:default}
-.hint{font-size:13px;color:var(--mute);padding:6px 0 8px;margin:0}
-.sync{display:block;font-size:13px;font-weight:600;padding-top:10px;color:var(--mute)}
+.hint{font-size:13px;color:var(--mute);margin:0}
+.sync{display:block;font-size:13px;font-weight:600;color:var(--mute)}
 .sync::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:currentColor;margin-right:6px;vertical-align:1px}
 .sync.ok{color:var(--ok)}.sync.err{color:var(--acc)}
 </style>
-<section class="wrap">
-  <div class="bar">
+<section class="plan"><div class="wrap">
+  <div class="planTop">
+    <div class="logo"><i><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b></i>GridPlanner</div>
     <div class="seg" role="group" aria-label="Tile shape">
       <button data-a="1/1">1:1</button><button data-a="4/5">4:5</button><button data-a="3/4">3:4</button>
     </div>
@@ -110,11 +87,69 @@ header .wrap{display:flex;align-items:center;justify-content:space-between;gap:1
     </div>
   </div>
   <span class="sync" id="sync" role="status">Loading…</span>
-  <p class="hint" id="hint">Tap a post to write its caption. Press and hold, then drag, to move it.</p>
+  <p class="hint" id="hint">Tap a post to add carousel photos and a caption. Press and hold, then drag, to move it.</p>
+</div></section>
+
+<style>
+.prof{padding-top:16px;display:grid;grid-template-columns:86px 1fr;gap:18px;align-items:center}
+.av{width:86px;height:86px;border-radius:50%;border:2.5px solid var(--acc);padding:3px;background:var(--bg)}
+.av button{width:100%;height:100%;border-radius:50%;border:0;padding:0;background:var(--card) center/cover;color:var(--mute);font-size:12px}
+#name{font-weight:700;font-size:16px;border:0;background:none;padding:2px 0;width:100%;border-radius:4px}
+.stats{display:grid;grid-template-columns:repeat(3,auto);justify-content:start;gap:22px;padding-top:4px}
+.stats div{display:grid}
+.stats b{font-size:17px;font-weight:800;line-height:1.25}
+.stats input{width:100%;max-width:80px;border:0;background:none;font-weight:800;font-size:17px;padding:0;line-height:1.25}
+.stats span{font-size:14px;color:var(--ink)}
+.bio{padding-top:10px;display:grid;gap:0}
+.bio textarea,.bio input,#name{font-size:16px}
+.bio textarea,.bio input{border:1px solid transparent;background:none;border-radius:6px;padding:2px 4px;margin-left:-4px;resize:none;width:calc(100% + 4px);line-height:1.4}
+.bio input:hover,.bio textarea:hover,.bio input:focus,.bio textarea:focus,#name:focus{border-color:var(--line);outline:none}
+#link{color:light-dark(#1d4e89,#9cc3e6);font-weight:600}
+.pbtn{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding-top:12px}
+.pbtn button{border:0;background:var(--card);border-radius:8px;min-height:36px;font-weight:700;font-size:14px}
+.hl{display:flex;gap:16px;overflow-x:auto;padding:16px 2px 6px;scrollbar-width:none}
+.hl::-webkit-scrollbar{display:none}
+.h{flex:none;width:66px;display:grid;justify-items:center;gap:4px;position:relative}
+.h .c{width:66px;height:66px;border-radius:50%;border:1px solid var(--line);padding:3px;background:var(--bg)}
+.h .c button{width:100%;height:100%;border-radius:50%;border:0;padding:0;background:var(--card) center/cover;color:var(--mute);font-size:26px;font-weight:300}
+.h input{width:74px;border:0;background:none;text-align:center;font-size:13px;padding:0;color:var(--ink)}
+.h input:focus{outline:none;box-shadow:inset 0 -1.5px 0 var(--acc)}
+.h .rm{position:absolute;top:-4px;right:-6px;width:26px;height:26px;border:0;border-radius:50%;background:var(--ink);color:var(--bg);font-size:14px;font-weight:700;line-height:26px;padding:0;display:none}
+.hl.editing .h .rm{display:block}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);margin-top:10px;border-top:1px solid var(--line)}
+.tabs button{border:0;background:none;min-height:46px;display:grid;place-items:center;color:var(--mute);font-weight:700;font-size:14px;border-top:2px solid transparent;margin-top:-1px}
+.tabs button[aria-selected=true]{color:var(--ink);border-top-color:var(--ink)}
+</style>
+<section class="wrap">
+  <div class="prof">
+    <div class="av"><button id="avBtn" aria-label="Change profile photo">Add photo</button></div>
+    <input type="file" id="avfile" accept="image/*">
+    <div>
+      <input id="name" aria-label="Display name" value="Your Name">
+      <div class="stats">
+        <div><b id="nPosts">0</b><span>posts</span></div>
+        <div><input id="fol" aria-label="Followers" value="1,204"><span>followers</span></div>
+        <div><input id="fing" aria-label="Following" value="318"><span>following</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="bio">
+    <textarea id="bioTxt" rows="2" aria-label="Bio">Tap any text to edit · plan before you post</textarea>
+    <input id="link" aria-label="Link in bio" placeholder="Add a link" value="" autocapitalize="none" autocorrect="off" spellcheck="false">
+  </div>
+  <div class="pbtn"><button id="editHl" type="button">Edit highlights</button><button id="shareP" type="button">Share profile</button></div>
+  <div class="hl" id="hl" aria-label="Highlights"></div>
+  <input type="file" id="hlFile" accept="image/*">
+  <div class="tabs" role="tablist">
+    <button role="tab" aria-selected="true">Posts</button>
+    <button role="tab" aria-selected="false" data-preview>Videos</button>
+    <button role="tab" aria-selected="false" data-preview>Tagged</button>
+  </div>
 </section>
 
 <style>
-.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;margin-inline:calc(-1*max(16px,env(safe-area-inset-left)))}
+@media(min-width:560px){.grid{margin-inline:0}}
 .t{position:relative;border:0;padding:0;background:var(--card);aspect-ratio:var(--ar,4/5);overflow:hidden;display:block;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation;transition:transform .15s,opacity .15s}
 .t img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;-webkit-user-drag:none}
 .t.lift{transform:scale(.94)}
@@ -155,9 +190,30 @@ header .wrap{display:flex;align-items:center;justify-content:space-between;gap:1
 #edDone{color:var(--acc)}
 .edBody{flex:1;overflow-y:auto;padding-bottom:env(safe-area-inset-bottom)}
 .edBody .wrap{padding-block:16px;display:grid;gap:14px}
-.edHead{display:grid;grid-template-columns:96px 1fr;gap:12px;align-items:start}
-.edHead img{width:96px;aspect-ratio:var(--ar);object-fit:cover;border-radius:6px;background:var(--card)}
-.edHead textarea{width:100%;min-height:180px;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--card);font-size:16px;line-height:1.45;resize:vertical}
+.car{position:relative;max-width:420px;width:100%;margin:0 auto}
+.slides{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;border-radius:8px;background:var(--card)}
+.slides::-webkit-scrollbar{display:none}
+.slides img{flex:0 0 100%;min-width:0;width:100%;aspect-ratio:var(--ar);object-fit:cover;scroll-snap-align:start;display:block}
+.car .nav{position:absolute;top:50%;transform:translateY(-50%);width:36px;height:36px;border-radius:50%;border:0;background:rgba(255,255,255,.85);color:#111;font-weight:800;font-size:18px;line-height:1;display:grid;place-items:center}
+.car .nav:disabled{display:none}
+#prevS{left:8px}#nextS{right:8px}
+.count{position:absolute;top:8px;right:8px;background:rgba(0,0,0,.6);color:#fff;font-size:12px;font-weight:700;border-radius:999px;padding:2px 9px}
+.dots{display:flex;justify-content:center;gap:5px;padding-top:8px}
+.dots i{width:6px;height:6px;border-radius:50%;background:var(--line)}
+.dots i.on{background:var(--acc)}
+.lbl{display:flex;justify-content:space-between;gap:8px;align-items:baseline;font-size:13px;color:var(--mute)}
+.lbl b{color:var(--ink);font-size:15px}
+.strip{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 8px;scrollbar-width:thin}
+.s{position:relative;flex:0 0 76px;width:76px;aspect-ratio:var(--ar);border:0;padding:0;border-radius:6px;overflow:hidden;background:var(--card);-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation;transition:transform .15s,opacity .15s}
+.s img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;-webkit-user-drag:none}
+.s .n{position:absolute;left:4px;top:4px;background:rgba(0,0,0,.6);color:#fff;font-size:11px;font-weight:700;border-radius:999px;min-width:18px;padding:0 5px;text-align:center}
+.s.first{outline:3px solid var(--acc);outline-offset:-3px}
+.s .x{position:absolute;right:0;top:0;width:30px;height:30px;border:0;background:none;padding:0;display:grid;place-items:center}
+.s .x span{width:20px;height:20px;border-radius:50%;background:rgba(0,0,0,.65);color:#fff;font-size:13px;line-height:20px;font-weight:700}
+.s.hole{opacity:.25}
+.addS{flex:0 0 76px;width:76px;aspect-ratio:var(--ar);border:2px dashed var(--line);border-radius:6px;display:grid;place-items:center;text-align:center;color:var(--acc);font-weight:700;font-size:13px;cursor:pointer;line-height:1.2}
+#addSlides{display:none}
+.capBox textarea{width:100%;min-height:150px;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--card);font-size:16px;line-height:1.45;resize:vertical}
 .cnt{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--mute)}
 .cnt .over{color:var(--acc);font-weight:700}
 .prev{border:1px solid var(--line);border-radius:10px;padding:12px;font-size:15px}
@@ -169,12 +225,23 @@ header .wrap{display:flex;align-items:center;justify-content:space-between;gap:1
 .edAct .del{color:var(--acc);border-color:var(--acc);margin-left:auto}
 </style>
 <div class="ed" id="ed" role="dialog" aria-modal="true" aria-labelledby="edTitle">
-  <div class="edTop"><button id="edClose">Close</button><h2 id="edTitle">Caption</h2><button id="edDone">Done</button></div>
+  <div class="edTop"><button id="edClose">Close</button><h2 id="edTitle">Post</h2><button id="edDone">Done</button></div>
   <div class="edBody"><div class="wrap">
-    <div class="edHead">
-      <img id="edImg" alt="">
-      <textarea id="cap" placeholder="Write a caption…" aria-label="Caption"></textarea>
+    <div>
+      <div class="car">
+        <div class="slides" id="slides" aria-label="Carousel preview"></div>
+        <button class="nav" id="prevS" aria-label="Previous photo">‹</button>
+        <button class="nav" id="nextS" aria-label="Next photo">›</button>
+        <span class="count" id="sCount"></span>
+      </div>
+      <div class="dots" id="dots"></div>
     </div>
+    <div>
+      <div class="lbl"><b>Photos in this post</b><span id="stripHint">Hold and drag to reorder</span></div>
+      <div class="strip" id="strip"></div>
+      <input type="file" id="addSlides" accept="image/*" multiple>
+    </div>
+    <div class="capBox"><textarea id="cap" placeholder="Write a caption…" aria-label="Caption"></textarea></div>
     <div class="cnt"><span id="cChars">0 / 2,200 characters</span><span id="cTags">0 / 30 hashtags</span></div>
     <div class="prev"><small>How it reads in the feed before “more”</small><p id="prevTxt"></p></div>
     <div class="edAct">
@@ -186,27 +253,28 @@ header .wrap{display:flex;align-items:center;justify-content:space-between;gap:1
 </div>
 
 <style>
-.toast{position:fixed;left:50%;top:calc(76px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:10px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:30;max-width:90vw}
+.toast{position:fixed;left:50%;top:calc(66px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:10px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:30;max-width:90vw}
 .toast.on{opacity:1}
 </style>
 <div class="toast" id="toast"></div>
 
 <script>
 {
-const HOLD=350,SLOP=10,MAXC=2200,MAXT=30,FEED=125;
+const HOLD=350,SLOP=10,MAXC=2200,MAXT=30,FEED=125,MAXS=20;
 const $=id=>document.getElementById(id);
 const grid=$('grid');
-/* tiles: {id, img (image key) or src (sample), cap, live, sample} */
+/* a post: {id, imgs:[image keys, or data: URLs for samples], cap, live, sample}; imgs[0] is the grid photo */
 let S={tiles:[],ar:'4/5',p:{}},hist=[],toastT,cur=null,db=null,saveT=null;
-const urls=new Map(); // image key -> object URL
+const urls=new Map();
 
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2800)};
-const srcOf=t=>t.sample?t.src:(urls.get(t.img)||'');
+const urlOf=k=>k&&k.startsWith('data:')?k:(urls.get(k)||'');
+const srcOf=t=>urlOf(t.imgs[0]);
 const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 
-/* ---- IndexedDB: 'meta' holds the layout, 'img' holds photo files ---- */
+/* ---- IndexedDB ---- */
 function openDB(){
   return new Promise((res,rej)=>{
     const r=indexedDB.open('tilegrid',1);
@@ -229,10 +297,9 @@ const allImgKeys=()=>tx('img','readonly',s=>s.getAllKeys());
 const delImg=k=>tx('img','readwrite',s=>{s.delete(k)});
 
 function status(t,cls){const s=$('sync');s.textContent=t;s.className='sync '+(cls||'')}
-function snapshot(){
-  return {v:1,ar:S.ar,p:{...S.p},tiles:S.tiles.filter(t=>!t.sample).map(t=>({id:t.id,img:t.img,cap:t.cap||'',live:!!t.live}))};
-}
-function readProfile(){S.p={...S.p,handle:$('handle').value,name:$('name').value,bio:$('bioTxt').value,fol:$('fol').value,fing:$('fing').value}}
+const norm=t=>({id:String(t.id),imgs:(Array.isArray(t.imgs)?t.imgs:[t.img]).filter(Boolean).map(String),cap:String(t.cap||''),live:!!t.live});
+function snapshot(){return {v:2,ar:S.ar,p:{...S.p},tiles:S.tiles.filter(t=>!t.sample).map(t=>({id:t.id,imgs:[...t.imgs],cap:t.cap||'',live:!!t.live}))}}
+function readProfile(){S.p={...S.p,handle:$('handle').value,name:$('name').value,bio:$('bioTxt').value,link:$('link').value,fol:$('fol').value,fing:$('fing').value}}
 function save(){
   readProfile();if(!db)return;
   clearTimeout(saveT);status('Saving…');
@@ -241,7 +308,7 @@ function save(){
     catch(e){status('Couldn’t save — your phone may be low on storage','err')}
   },300);
 }
-function snap(){hist.push(S.tiles.map(t=>({...t})));if(hist.length>25)hist.shift();$('undo').disabled=false}
+function snap(){hist.push(S.tiles.map(t=>({...t,imgs:[...t.imgs]})));if(hist.length>25)hist.shift();$('undo').disabled=false}
 
 /* ---- images ---- */
 function sample(i){
@@ -253,7 +320,7 @@ function sample(i){
   else{x.beginPath();x.moveTo(0,640);x.lineTo(240,200);x.lineTo(480,640);x.fill()}
   return c.toDataURL('image/jpeg',.8);
 }
-const samples=()=>Array.from({length:9},(_,i)=>({id:uid(),src:sample(i),live:i>5,sample:true,cap:''}));
+const samples=()=>Array.from({length:9},(_,i)=>({id:uid(),imgs:i===0?[sample(0),sample(3),sample(6)]:[sample(i)],live:i>5,sample:true,cap:''}));
 function toBlob(file,max){
   return new Promise(res=>{
     const u=URL.createObjectURL(file),im=new Image();
@@ -262,23 +329,32 @@ function toBlob(file,max){
   });
 }
 async function storeImg(blob){const k='i_'+uid();await putImg(k,blob);urls.set(k,URL.createObjectURL(blob));return k}
-async function loadUrl(k){if(!k||urls.has(k))return;const b=await getImg(k);if(b)urls.set(k,URL.createObjectURL(b))}
+async function loadUrl(k){if(!k||k.startsWith('data:')||urls.has(k))return;const b=await getImg(k);if(b)urls.set(k,URL.createObjectURL(b))}
+async function storeFiles(fs){
+  const out=[];let n=0;
+  for(const f of fs){
+    n++;if(fs.length>1)toast(`Adding photo ${n} of ${fs.length}…`);
+    try{const b=await toBlob(f,1080);if(b)out.push(await storeImg(b))}catch(err){toast('A photo couldn’t be saved — your phone may be low on storage')}
+  }
+  return out;
+}
+function dropSamples(){if(S.tiles.some(t=>t.sample)){S.tiles=S.tiles.filter(t=>!t.sample);return true}return false}
 
 /* ---- render ---- */
 function setAv(){
   const b=$('avBtn'),u=S.p.av&&urls.get(S.p.av);
   if(u){b.style.backgroundImage=`url("${u}")`;b.textContent=''}else{b.style.backgroundImage='';b.textContent='Add photo'}
 }
-function fillProfile(){const p=S.p;if(p.handle!=null){$('handle').value=p.handle;$('name').value=p.name||'';$('bioTxt').value=p.bio||'';$('fol').value=p.fol||'';$('fing').value=p.fing||''}setAv()}
+function fillProfile(){const p=S.p;if(p.handle!=null){$('handle').value=p.handle;$('name').value=p.name||'';$('bioTxt').value=p.bio||'';$('link').value=p.link||'';$('fol').value=p.fol||'';$('fing').value=p.fing||''}setAv();renderHl()}
 function render(){
   document.documentElement.style.setProperty('--ar',S.ar);
   document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.a===S.ar));
   $('nPosts').textContent=S.tiles.length;
   if(!S.tiles.length){grid.innerHTML='<div class="empty">No posts yet. <label for="file">Add photos</label> to start planning.</div>'}
-  else grid.innerHTML=S.tiles.map((t,i)=>`<button class="t" data-id="${esc(t.id)}" aria-label="Post ${i+1}${t.live?', live':''}${t.cap?', has caption':''}. Tap to edit caption."><img src="${esc(srcOf(t))}" alt=""><span class="badge">${t.cap?'<span class="cap">Caption</span>':''}${t.live?'<span>Live</span>':''}</span></button>`).join('');
+  else grid.innerHTML=S.tiles.map((t,i)=>`<button class="t" data-id="${esc(t.id)}" aria-label="Post ${i+1}${t.imgs.length>1?`, ${t.imgs.length} photos`:''}${t.live?', live':''}${t.cap?', has caption':''}. Tap to open."><img src="${esc(srcOf(t))}" alt=""><span class="badge">${t.imgs.length>1?`<span>${t.imgs.length} photos</span>`:''}${t.cap?'<span class="cap">Caption</span>':''}${t.live?'<span>Live</span>':''}</span></button>`).join('');
   $('hint').textContent=S.tiles.some(t=>t.sample)
-    ?'Sample tiles shown — add your photos and they’ll appear top-left. Tap a post to write its caption; press and hold, then drag, to move it.'
-    :'Tap a post to write its caption. Press and hold, then drag, to move it.';
+    ?'Sample posts shown — add your photos and they’ll appear top-left. Tap a post to add carousel photos and a caption; press and hold, then drag, to move it.'
+    :'Tap a post to add carousel photos and a caption. Press and hold, then drag, to move it.';
 }
 
 /* ---- startup ---- */
@@ -288,39 +364,38 @@ async function start(){
   try{navigator.storage&&navigator.storage.persist&&await navigator.storage.persist()}catch(e){}
   let m=null;try{m=await getMeta()}catch(e){}
   if(m&&Array.isArray(m.tiles)){
-    S={ar:m.ar||'4/5',p:m.p||{},tiles:m.tiles.map(t=>({id:t.id,img:t.img,cap:t.cap||'',live:!!t.live}))};
-    await Promise.all([...S.tiles.map(t=>loadUrl(t.img)),loadUrl(S.p.av)]);
-    S.tiles=S.tiles.filter(t=>urls.has(t.img));
-    // tidy up photos nothing points to any more
-    try{const keep=new Set([...S.tiles.map(t=>t.img),S.p.av]);for(const k of await allImgKeys())if(!keep.has(k))await delImg(k)}catch(e){}
+    S={ar:m.ar||'4/5',p:m.p||{},tiles:m.tiles.map(norm)};
+    await Promise.all([...S.tiles.flatMap(t=>t.imgs.map(loadUrl)),loadUrl(S.p.av),...hlList().map(h=>loadUrl(h.img))]);
+    S.tiles.forEach(t=>{t.imgs=t.imgs.filter(k=>urls.has(k))});
+    S.tiles=S.tiles.filter(t=>t.imgs.length);
+    try{const keep=new Set([...S.tiles.flatMap(t=>t.imgs),S.p.av,...hlList().map(h=>h.img)]);for(const k of await allImgKeys())if(!keep.has(k))await delImg(k)}catch(e){}
     status('Saved on this phone','ok');
   }else{S.tiles=samples();status(standalone?'Ready — your work saves on this phone':'Saves on this phone as you go','ok')}
   fillProfile();render();
 }
 
-/* ---- adding photos ---- */
+/* ---- adding posts ---- */
 $('file').addEventListener('change',async e=>{
   const fs=[...e.target.files];e.target.value='';if(!fs.length||!db)return;snap();
-  if(S.tiles.some(t=>t.sample))S.tiles=S.tiles.filter(t=>!t.sample);
-  const add=[];let n=0;
-  for(const f of fs){
-    n++;if(fs.length>1)toast(`Adding photo ${n} of ${fs.length}…`);
-    try{const b=await toBlob(f,1080);if(b)add.push({id:uid(),img:await storeImg(b),live:false,cap:''})}catch(err){toast('A photo couldn’t be saved — your phone may be low on storage')}
-  }
-  S.tiles=[...add.reverse(),...S.tiles];render();save();
-  if(add.length)toast(`Added ${add.length} photo${add.length===1?'':'s'}`);
+  dropSamples();
+  const keys=await storeFiles(fs);
+  S.tiles=[...keys.reverse().map(k=>({id:uid(),imgs:[k],live:false,cap:''})),...S.tiles];render();save();
+  if(keys.length)toast(`Added ${keys.length} post${keys.length===1?'':'s'} — tap one to turn it into a carousel`);
 });
 $('addBtn').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('file').click()}});
 $('avBtn').addEventListener('click',()=>$('avfile').click());
 $('avfile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f||!db)return;try{const b=await toBlob(f,320);if(b){S.p.av=await storeImg(b);setAv();save()}}catch(err){toast('Couldn’t save that photo')}});
 
-/* ---- press-and-hold drag to reorder ---- */
+/* ---- press-and-hold drag, shared by the grid and the carousel strip ---- */
 let P=null;
-grid.addEventListener('pointerdown',e=>{
-  const el=e.target.closest('.t');if(!el||(e.pointerType==='mouse'&&e.button!==0))return;
-  P={id:el.dataset.id,el,x0:e.clientX,y0:e.clientY,x:e.clientX,y:e.clientY,drag:false};
-  P.timer=setTimeout(()=>startDrag(),e.pointerType==='mouse'?180:HOLD);
-});
+function sortable(box,sel,opt){
+  box.addEventListener('pointerdown',e=>{
+    const el=e.target.closest(sel);if(!el||!box.contains(el)||e.target.closest('.x')||(e.pointerType==='mouse'&&e.button!==0))return;
+    P={box,sel,opt,id:el.dataset.id,el,x0:e.clientX,y0:e.clientY,x:e.clientX,y:e.clientY,drag:false};
+    P.timer=setTimeout(startDrag,e.pointerType==='mouse'?180:HOLD);
+  });
+  box.addEventListener('contextmenu',e=>{if(e.target.closest(sel))e.preventDefault()});
+}
 function startDrag(){
   if(!P)return;P.drag=true;
   const r=P.el.getBoundingClientRect();
@@ -335,17 +410,23 @@ function startDrag(){
 function moveGhost(){
   if(!P||!P.ghost)return;
   P.ghost.style.left=(P.x-P.dx)+'px';P.ghost.style.top=(P.y-P.dy)+'px';
-  const over=document.elementFromPoint(P.x,P.y);const t=over&&over.closest('.t');
-  if(t&&t!==P.el&&grid.contains(t)){
-    const kids=[...grid.children],a=kids.indexOf(P.el),b=kids.indexOf(t);
-    grid.insertBefore(P.el,a<b?t.nextSibling:t);
+  const over=document.elementFromPoint(P.x,P.y);const t=over&&over.closest(P.sel);
+  if(t&&t!==P.el&&P.box.contains(t)){
+    const kids=[...P.box.querySelectorAll(P.sel)],a=kids.indexOf(P.el),b=kids.indexOf(t);
+    P.box.insertBefore(P.el,a<b?t.nextSibling:t);
   }
 }
 function autoScroll(){
   if(!P||!P.drag)return;
-  const m=70,h=innerHeight;let v=0;
-  if(P.y<m)v=-Math.ceil((m-P.y)/6);else if(P.y>h-m)v=Math.ceil((P.y-(h-m))/6);
-  if(v){scrollBy(0,v);moveGhost()}
+  if(P.opt.axis==='x'){
+    const r=P.box.getBoundingClientRect(),m=44;let v=0;
+    if(P.x<r.left+m)v=-Math.ceil((r.left+m-P.x)/5);else if(P.x>r.right-m)v=Math.ceil((P.x-(r.right-m))/5);
+    if(v){P.box.scrollLeft+=v;moveGhost()}
+  }else{
+    const m=70,h=innerHeight;let v=0;
+    if(P.y<m)v=-Math.ceil((m-P.y)/6);else if(P.y>h-m)v=Math.ceil((P.y-(h-m))/6);
+    if(v){scrollBy(0,v);moveGhost()}
+  }
   P.raf=requestAnimationFrame(autoScroll);
 }
 addEventListener('pointermove',e=>{
@@ -355,29 +436,86 @@ addEventListener('pointermove',e=>{
 },{passive:false});
 addEventListener('touchmove',e=>{if(!P||!P.drag)return;e.preventDefault();const t=e.touches[0];if(t){P.x=t.clientX;P.y=t.clientY;moveGhost()}},{passive:false});
 function finish(cancel){
-  if(!P)return;const wasDrag=P.drag,id=P.id;
-  if(wasDrag){
-    cancelAnimationFrame(P.raf);P.ghost.remove();P.el.classList.remove('hole');document.body.classList.remove('dragging');
-    const order=[...grid.querySelectorAll('.t')].map(b=>b.dataset.id);
-    if(!cancel&&order.join()!==S.tiles.map(t=>t.id).join()){snap();const m=new Map(S.tiles.map(t=>[t.id,t]));S.tiles=order.map(i=>m.get(i));save()}
-    render();
-  }
-  clearTimeout(P.timer);P=null;
-  if(!wasDrag&&!cancel)openEd(id);
+  if(!P)return;const p=P;P=null;clearTimeout(p.timer);
+  if(p.drag){
+    cancelAnimationFrame(p.raf);p.ghost.remove();p.el.classList.remove('hole');document.body.classList.remove('dragging');
+    if(!cancel)p.opt.onDrop([...p.box.querySelectorAll(p.sel)].map(b=>b.dataset.id));
+    else p.opt.onDrop(null);
+  }else if(!cancel)p.opt.onTap(p.id);
 }
 addEventListener('pointerup',()=>finish(false));
 addEventListener('pointercancel',()=>{if(P&&P.drag)return;finish(true)});
 addEventListener('touchend',()=>{if(P&&P.drag)finish(false)});
-grid.addEventListener('contextmenu',e=>{if(e.target.closest('.t'))e.preventDefault()});
+
+sortable(grid,'.t',{
+  onTap:id=>openEd(id),
+  onDrop:order=>{
+    if(order&&order.join()!==S.tiles.map(t=>t.id).join()){snap();const m=new Map(S.tiles.map(t=>[t.id,t]));S.tiles=order.map(i=>m.get(i));save()}
+    render();
+  }
+});
 grid.addEventListener('keydown',e=>{const el=e.target.closest('.t');if(el&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openEd(el.dataset.id)}});
 
-/* ---- caption editor ---- */
+/* ---- post editor: carousel + caption ---- */
+const strip=$('strip'),slides=$('slides');
+function renderEd(keepSlide){
+  if(!cur)return;
+  const n=cur.imgs.length;
+  $('edTitle').textContent=`Post ${S.tiles.indexOf(cur)+1}${n>1?' · carousel':''}`;
+  slides.innerHTML=cur.imgs.map((k,i)=>`<img src="${esc(urlOf(k))}" alt="Photo ${i+1} of ${n}">`).join('');
+  $('dots').innerHTML=n>1?cur.imgs.map(()=>'<i></i>').join(''):'';
+  strip.innerHTML=cur.imgs.map((k,i)=>`<button class="s${i===0?' first':''}" data-id="${esc(k)}" aria-label="Photo ${i+1}${i===0?', shown in grid':''}"><img src="${esc(urlOf(k))}" alt=""><span class="n">${i+1}</span>${n>1?`<span class="x" role="button" aria-label="Remove photo ${i+1}"><span>×</span></span>`:''}</button>`).join('')
+    +(n<MAXS?'<label class="addS" for="addSlides">+<br>Add photos</label>':'');
+  $('stripHint').textContent=n>1?'Hold and drag to reorder · #1 shows in the grid':'Add photos to make a carousel';
+  if(!keepSlide)slides.scrollLeft=0;
+  syncDots();
+}
+function curSlide(){return Math.round(slides.scrollLeft/Math.max(1,slides.clientWidth))}
+function syncDots(){
+  if(!cur)return;const i=Math.min(curSlide(),cur.imgs.length-1),n=cur.imgs.length;
+  [...$('dots').children].forEach((d,j)=>d.classList.toggle('on',j===i));
+  $('sCount').textContent=n>1?`${i+1}/${n}`:'';$('sCount').style.display=n>1?'':'none';
+  $('prevS').disabled=i<=0;$('nextS').disabled=i>=n-1;
+}
+function goSlide(i){slides.scrollTo({left:i*slides.clientWidth,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
+slides.addEventListener('scroll',()=>requestAnimationFrame(syncDots),{passive:true});
+$('prevS').addEventListener('click',()=>goSlide(curSlide()-1));
+$('nextS').addEventListener('click',()=>goSlide(curSlide()+1));
+$('ed').addEventListener('keydown',e=>{if(e.target.id==='cap')return;if(e.key==='ArrowLeft')goSlide(curSlide()-1);if(e.key==='ArrowRight')goSlide(curSlide()+1)});
+
+sortable(strip,'.s',{
+  axis:'x',
+  onTap:k=>{const i=cur?cur.imgs.indexOf(k):-1;if(i>=0)goSlide(i)},
+  onDrop:order=>{
+    if(cur&&order&&order.join()!==cur.imgs.join()){snap();cur.imgs=order;save();toast(order[0]!==hist[hist.length-1].find(t=>t.id===cur.id).imgs[0]?'New grid photo set':'Order updated')}
+    renderEd();
+  }
+});
+strip.addEventListener('click',e=>{
+  const x=e.target.closest('.x');if(!x||!cur)return;e.preventDefault();e.stopPropagation();
+  const k=x.closest('.s').dataset.id;snap();cur.imgs=cur.imgs.filter(i=>i!==k);save();renderEd();toast('Photo removed — tap Undo on the main screen to bring it back');
+});
+$('addSlides').addEventListener('change',async e=>{
+  const fs=[...e.target.files];e.target.value='';if(!fs.length||!cur||!db)return;
+  const room=MAXS-cur.imgs.length;if(room<=0){toast('A carousel holds up to 20 photos');return}
+  if(fs.length>room)toast(`Only ${room} more photo${room===1?'':'s'} fit — a carousel holds up to 20`);
+  snap();
+  if(cur.sample){ // a sample post becomes a real one: keep only the new photos
+    const keys=await storeFiles(fs.slice(0,room));if(!keys.length)return;
+    const t={id:uid(),imgs:keys,cap:cur.cap,live:false};dropSamples();S.tiles.unshift(t);cur=t;
+    toast('Samples cleared — this is now your first post');
+  }else{
+    const keys=await storeFiles(fs.slice(0,room));cur.imgs=[...cur.imgs,...keys];
+    if(keys.length)toast(`Added ${keys.length} photo${keys.length===1?'':'s'} to the carousel`);
+  }
+  save();renderEd(true);goSlide(cur.imgs.length-1);
+});
+
 function openEd(id){
   const t=S.tiles.find(t=>t.id===id);if(!t)return;cur=t;
-  $('edTitle').textContent=`Post ${S.tiles.indexOf(t)+1} caption`;
-  $('edImg').src=srcOf(t);$('cap').value=t.cap||'';
-  $('live').textContent=t.live?'Mark planned':'Mark live';
-  upd();$('ed').classList.add('on');document.body.style.overflow='hidden';
+  $('cap').value=t.cap||'';$('live').textContent=t.live?'Mark planned':'Mark live';
+  $('ed').classList.add('on');document.body.style.overflow='hidden';
+  renderEd();upd();
 }
 function closeEd(){$('ed').classList.remove('on');document.body.style.overflow='';cur=null;render()}
 function upd(){
@@ -404,8 +542,36 @@ function twoTap(btn,label,fn){let armed=false,t;btn.addEventListener('click',()=
 })}
 twoTap($('clear'),'Clear',()=>{snap();S.tiles=[];render();save()});
 document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>{S.ar=b.dataset.a;render();save()}));
-['handle','name','bioTxt','fol','fing'].forEach(id=>$(id).addEventListener('input',save));
+['handle','name','bioTxt','link','fol','fing'].forEach(id=>$(id).addEventListener('input',save));
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&cur)closeEd()});
+
+/* ---- highlights, profile buttons, tabs ---- */
+const hlList=()=>Array.isArray(S.p.hl)?S.p.hl.filter(h=>h&&typeof h.img==='string'):[];
+let hlEditing=false,hlTarget=-1;
+function renderHl(){
+  const list=hlList(),box=$('hl');
+  box.innerHTML=list.map((h,i)=>`<div class="h"><div class="c"><button data-i="${i}" aria-label="Change highlight photo" style="background-image:url('${esc(urlOf(h.img))}')"></button></div><input data-i="${i}" value="${esc(h.label||'')}" placeholder="Name" aria-label="Highlight name" maxlength="15"><button class="rm" data-rm="${i}" aria-label="Remove highlight">×</button></div>`).join('')
+    +(list.length<8?'<div class="h"><div class="c"><button data-i="new" aria-label="New highlight">+</button></div><input value="New" disabled aria-hidden="true"></div>':'');
+  box.classList.toggle('editing',hlEditing);
+}
+$('hl').addEventListener('click',e=>{
+  const rm=e.target.closest('[data-rm]');
+  if(rm){const l=hlList();l.splice(+rm.dataset.rm,1);S.p.hl=l;renderHl();save();return}
+  const b=e.target.closest('.c button');if(!b)return;
+  hlTarget=b.dataset.i==='new'?-1:+b.dataset.i;$('hlFile').click();
+});
+$('hl').addEventListener('input',e=>{const i=e.target.dataset.i;if(i==null)return;const l=hlList();if(l[+i]){l[+i]={...l[+i],label:e.target.value};S.p.hl=l;save()}});
+$('hlFile').addEventListener('change',async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f||!db)return;
+  try{const b=await toBlob(f,320);if(!b)return;const k=await storeImg(b);const l=hlList();
+    if(hlTarget>=0&&l[hlTarget])l[hlTarget]={...l[hlTarget],img:k};else l.push({img:k,label:''});
+    S.p.hl=l;renderHl();save();
+    if(hlTarget<0){const ins=$('hl').querySelectorAll('input[data-i]');const last=ins[ins.length-1];if(last)last.focus()}
+  }catch(err){toast('Couldn’t save that photo')}
+});
+$('editHl').addEventListener('click',()=>{hlEditing=!hlEditing;$('editHl').textContent=hlEditing?'Done editing':'Edit highlights';renderHl();if(hlEditing&&!hlList().length)toast('Tap + to add a highlight cover')});
+$('shareP').addEventListener('click',()=>toast('Preview only — this button is here so the layout matches'));
+document.querySelectorAll('[data-preview]').forEach(b=>b.addEventListener('click',()=>toast('Preview only — your grid lives in the Posts tab')));
 
 /* ---- backup & restore ---- */
 const blobToData=b=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=()=>rej(r.error);r.readAsDataURL(b)});
@@ -415,9 +581,9 @@ $('backup').addEventListener('click',async()=>{
   const st=snapshot(),images={};
   try{
     toast('Preparing backup…');
-    for(const k of [...st.tiles.map(t=>t.img),st.p.av].filter(Boolean)){const b=await getImg(k);if(b)images[k]=await blobToData(b)}
+    for(const k of [...st.tiles.flatMap(t=>t.imgs),st.p.av,...(Array.isArray(st.p.hl)?st.p.hl.map(h=>h.img):[])].filter(Boolean)){const b=await getImg(k);if(b)images[k]=await blobToData(b)}
     const d=new Date(),name=`gridplanner-backup-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.json`;
-    const file=new File([JSON.stringify({app:'tilegrid',v:1,state:st,images})],name,{type:'application/json'});
+    const file=new File([JSON.stringify({app:'tilegrid',v:2,state:st,images})],name,{type:'application/json'});
     if(navigator.canShare&&navigator.canShare({files:[file]})){
       try{await navigator.share({files:[file],title:'GridPlanner backup'});toast('Choose “Save to Files” to keep it');return}catch(e){if(e.name==='AbortError')return}
     }
@@ -434,7 +600,8 @@ $('restoreFile').addEventListener('change',async e=>{
     toast('Restoring…');
     for(const [k,v] of Object.entries(d.images||{})){if(typeof v==='string'&&v.startsWith('data:image/')){const b=dataToBlob(v);await putImg(k,b);if(urls.has(k))URL.revokeObjectURL(urls.get(k));urls.set(k,URL.createObjectURL(b))}}
     const s=d.state;
-    S={ar:['1/1','4/5','3/4'].includes(s.ar)?s.ar:'4/5',p:typeof s.p==='object'&&s.p?s.p:{},tiles:s.tiles.filter(t=>urls.has(t.img)).map(t=>({id:String(t.id),img:String(t.img),cap:String(t.cap||''),live:!!t.live}))};
+    S={ar:['1/1','4/5','3/4'].includes(s.ar)?s.ar:'4/5',p:typeof s.p==='object'&&s.p?s.p:{},tiles:s.tiles.map(norm)};
+    S.tiles.forEach(t=>{t.imgs=t.imgs.filter(k=>urls.has(k))});S.tiles=S.tiles.filter(t=>t.imgs.length);
     hist=[];$('undo').disabled=true;fillProfile();render();save();
     toast(`Restored ${S.tiles.length} post${S.tiles.length===1?'':'s'}`);
   }catch(err){toast('That file isn’t a GridPlanner backup')}
