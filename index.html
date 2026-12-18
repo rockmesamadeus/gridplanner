@@ -193,7 +193,12 @@ header .wrap{display:flex;align-items:center;justify-content:space-between;gap:1
 .car{position:relative;max-width:420px;width:100%;margin:0 auto}
 .slides{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;border-radius:8px;background:var(--card)}
 .slides::-webkit-scrollbar{display:none}
-.slides img{flex:0 0 100%;min-width:0;width:100%;aspect-ratio:var(--ar);object-fit:cover;scroll-snap-align:start;display:block}
+.slides{aspect-ratio:4/5;transition:aspect-ratio .2s}
+.slides img{flex:0 0 100%;min-width:0;width:100%;height:100%;object-fit:contain;scroll-snap-align:start;display:block}
+.slides.crop img{object-fit:cover}
+.fit{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;padding-top:10px}
+.fit .seg{background:var(--card)}
+.fitNote{font-size:13px;color:var(--mute);text-align:center;margin:6px 0 0}
 .car .nav{position:absolute;top:50%;transform:translateY(-50%);width:36px;height:36px;border-radius:50%;border:0;background:rgba(255,255,255,.85);color:#111;font-weight:800;font-size:18px;line-height:1;display:grid;place-items:center}
 .car .nav:disabled{display:none}
 #prevS{left:8px}#nextS{right:8px}
@@ -204,14 +209,14 @@ header .wrap{display:flex;align-items:center;justify-content:space-between;gap:1
 .lbl{display:flex;justify-content:space-between;gap:8px;align-items:baseline;font-size:13px;color:var(--mute)}
 .lbl b{color:var(--ink);font-size:15px}
 .strip{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 8px;scrollbar-width:thin}
-.s{position:relative;flex:0 0 76px;width:76px;aspect-ratio:var(--ar);border:0;padding:0;border-radius:6px;overflow:hidden;background:var(--card);-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation;transition:transform .15s,opacity .15s}
-.s img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;-webkit-user-drag:none}
+.s{position:relative;flex:none;height:96px;min-width:40px;border:0;padding:0;border-radius:6px;overflow:hidden;background:var(--card);-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation;transition:transform .15s,opacity .15s}
+.s img{height:100%;width:auto;max-width:180px;object-fit:cover;display:block;pointer-events:none;-webkit-user-drag:none}
 .s .n{position:absolute;left:4px;top:4px;background:rgba(0,0,0,.6);color:#fff;font-size:11px;font-weight:700;border-radius:999px;min-width:18px;padding:0 5px;text-align:center}
 .s.first{outline:3px solid var(--acc);outline-offset:-3px}
 .s .x{position:absolute;right:0;top:0;width:30px;height:30px;border:0;background:none;padding:0;display:grid;place-items:center}
 .s .x span{width:20px;height:20px;border-radius:50%;background:rgba(0,0,0,.65);color:#fff;font-size:13px;line-height:20px;font-weight:700}
 .s.hole{opacity:.25}
-.addS{flex:0 0 76px;width:76px;aspect-ratio:var(--ar);border:2px dashed var(--line);border-radius:6px;display:grid;place-items:center;text-align:center;color:var(--acc);font-weight:700;font-size:13px;cursor:pointer;line-height:1.2}
+.addS{flex:0 0 80px;width:80px;height:96px;border:2px dashed var(--line);border-radius:6px;display:grid;place-items:center;text-align:center;color:var(--acc);font-weight:700;font-size:13px;cursor:pointer;line-height:1.2}
 #addSlides{display:none}
 .capBox textarea{width:100%;min-height:150px;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--card);font-size:16px;line-height:1.45;resize:vertical}
 .cnt{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--mute)}
@@ -235,6 +240,8 @@ header .wrap{display:flex;align-items:center;justify-content:space-between;gap:1
         <span class="count" id="sCount"></span>
       </div>
       <div class="dots" id="dots"></div>
+      <div class="fit"><div class="seg" role="group" aria-label="Carousel photo shape"><button data-fit="mixed">Full photos</button><button data-fit="first">Crop to 1st photo</button></div></div>
+      <p class="fitNote" id="fitNote"></p>
     </div>
     <div>
       <div class="lbl"><b>Photos in this post</b><span id="stripHint">Hold and drag to reorder</span></div>
@@ -297,8 +304,8 @@ const allImgKeys=()=>tx('img','readonly',s=>s.getAllKeys());
 const delImg=k=>tx('img','readwrite',s=>{s.delete(k)});
 
 function status(t,cls){const s=$('sync');s.textContent=t;s.className='sync '+(cls||'')}
-const norm=t=>({id:String(t.id),imgs:(Array.isArray(t.imgs)?t.imgs:[t.img]).filter(Boolean).map(String),cap:String(t.cap||''),live:!!t.live});
-function snapshot(){return {v:2,ar:S.ar,p:{...S.p},tiles:S.tiles.filter(t=>!t.sample).map(t=>({id:t.id,imgs:[...t.imgs],cap:t.cap||'',live:!!t.live}))}}
+const norm=t=>({id:String(t.id),imgs:(Array.isArray(t.imgs)?t.imgs:[t.img]).filter(Boolean).map(String),cap:String(t.cap||''),live:!!t.live,fit:t.fit==='first'?'first':'mixed'});
+function snapshot(){return {v:2,ar:S.ar,p:{...S.p},tiles:S.tiles.filter(t=>!t.sample).map(t=>({id:t.id,imgs:[...t.imgs],cap:t.cap||'',live:!!t.live,fit:t.fit||'mixed'}))}}
 function readProfile(){S.p={...S.p,handle:$('handle').value,name:$('name').value,bio:$('bioTxt').value,link:$('link').value,fol:$('fol').value,fing:$('fing').value}}
 function save(){
   readProfile();if(!db)return;
@@ -467,9 +474,25 @@ function renderEd(keepSlide){
   strip.innerHTML=cur.imgs.map((k,i)=>`<button class="s${i===0?' first':''}" data-id="${esc(k)}" aria-label="Photo ${i+1}${i===0?', shown in grid':''}"><img src="${esc(urlOf(k))}" alt=""><span class="n">${i+1}</span>${n>1?`<span class="x" role="button" aria-label="Remove photo ${i+1}"><span>×</span></span>`:''}</button>`).join('')
     +(n<MAXS?'<label class="addS" for="addSlides">+<br>Add photos</label>':'');
   $('stripHint').textContent=n>1?'Hold and drag to reorder · #1 shows in the grid':'Add photos to make a carousel';
+  slides.querySelectorAll('img').forEach((im,i)=>{const k=cur.imgs[i];const done=()=>{if(im.naturalWidth)ratios.set(k,im.naturalWidth/im.naturalHeight);layoutSlides()};if(im.complete)done();else im.onload=done});
+  layoutSlides();
   if(!keepSlide)slides.scrollLeft=0;
   syncDots();
 }
+const ratios=new Map();
+const clampR=r=>Math.min(1.91,Math.max(.8,r));
+function layoutSlides(){
+  if(!cur)return;
+  const fit=cur.fit||'mixed',rs=cur.imgs.map(k=>ratios.get(k)||.8);
+  const frame=fit==='first'?clampR(rs[0]):clampR(Math.min(...rs));
+  slides.style.aspectRatio=String(frame);slides.classList.toggle('crop',fit==='first');
+  document.querySelectorAll('[data-fit]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.fit===fit));
+  const mixed=rs.some(r=>r>1.05)&&rs.some(r=>r<.95);
+  $('fitNote').textContent=fit==='first'
+    ?'Instagram’s default: every photo is cropped to the first photo’s shape.'
+    :(mixed?'Each photo keeps its own shape. Choose “Mixed” when posting on Instagram to match this.':'Each photo is shown at its own shape.');
+}
+document.querySelectorAll('[data-fit]').forEach(b=>b.addEventListener('click',()=>{if(!cur)return;cur.fit=b.dataset.fit;layoutSlides();save()}));
 function curSlide(){return Math.round(slides.scrollLeft/Math.max(1,slides.clientWidth))}
 function syncDots(){
   if(!cur)return;const i=Math.min(curSlide(),cur.imgs.length-1),n=cur.imgs.length;
@@ -502,7 +525,7 @@ $('addSlides').addEventListener('change',async e=>{
   snap();
   if(cur.sample){ // a sample post becomes a real one: keep only the new photos
     const keys=await storeFiles(fs.slice(0,room));if(!keys.length)return;
-    const t={id:uid(),imgs:keys,cap:cur.cap,live:false};dropSamples();S.tiles.unshift(t);cur=t;
+    const t={id:uid(),imgs:keys,cap:cur.cap,live:false,fit:cur.fit||'mixed'};dropSamples();S.tiles.unshift(t);cur=t;
     toast('Samples cleared — this is now your first post');
   }else{
     const keys=await storeFiles(fs.slice(0,room));cur.imgs=[...cur.imgs,...keys];
@@ -513,7 +536,7 @@ $('addSlides').addEventListener('change',async e=>{
 
 function openEd(id){
   const t=S.tiles.find(t=>t.id===id);if(!t)return;cur=t;
-  $('cap').value=t.cap||'';$('live').textContent=t.live?'Mark planned':'Mark live';
+  if(!t.fit)t.fit='mixed';$('cap').value=t.cap||'';$('live').textContent=t.live?'Mark planned':'Mark live';
   $('ed').classList.add('on');document.body.style.overflow='hidden';
   renderEd();upd();
 }
